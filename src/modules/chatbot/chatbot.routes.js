@@ -1,8 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-// Fastest active Gemini models
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
 
 router.post('/ask', async (req, res) => {
   try {
@@ -13,7 +12,7 @@ router.post('/ask', async (req, res) => {
       throw new Error('GEMINI_API_KEY is missing');
     }
 
-    const prompt = `You are BloodCare AI, a friendly Blood Donation Assistant.
+    const prompt = `You are BloodCare AI, a helpful Blood Donation Assistant.
 Rules:
 1. Reply in the SAME language the user used (Bangla for Bangla/Banglish, English for English).
 2. Keep the answer complete, natural, and concise (2-3 sentences).
@@ -29,12 +28,12 @@ User: ${message}`;
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(10000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
-              maxOutputTokens: 500,
+              maxOutputTokens: 600,
               temperature: 0.6,
+              thinkingConfig: { thinkingBudget: 0 },
             },
           }),
         }

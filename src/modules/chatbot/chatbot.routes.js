@@ -1,11 +1,8 @@
 const express = require('express');
 const router = express.Router();
 
-const MODELS = [
-  { name: 'gemini-2.5-flash-lite', disableThinking: true },
-  { name: 'gemini-2.0-flash', disableThinking: false },
-  { name: 'gemini-flash-latest', disableThinking: true },
-];
+// Fastest active Gemini models
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 
 router.post('/ask', async (req, res) => {
   try {
@@ -16,34 +13,29 @@ router.post('/ask', async (req, res) => {
       throw new Error('GEMINI_API_KEY is missing');
     }
 
-    const prompt = `You are BloodCare AI, a helpful Blood Donation Assistant.
+    const prompt = `You are BloodCare AI, a friendly Blood Donation Assistant.
 Rules:
 1. Reply in the SAME language the user used (Bangla for Bangla/Banglish, English for English).
-2. Keep the answer complete, clear, and concise (2-3 sentences).
-3. End with a short reminder to consult a doctor for personal medical advice.
+2. Keep the answer complete, natural, and concise (2-3 sentences).
+3. If it's a medical/eligibility question, end with a short reminder to consult a doctor.
 
-User question: ${message}`;
+User: ${message}`;
 
     let lastError = '';
 
     for (const model of MODELS) {
-      const generationConfig = {
-        maxOutputTokens: 800,
-        temperature: 0.6,
-      };
-
-      if (model.disableThinking) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
-
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig,
+            generationConfig: {
+              maxOutputTokens: 500,
+              temperature: 0.6,
+            },
           }),
         }
       );
@@ -52,7 +44,7 @@ User question: ${message}`;
       if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
         return res.json({ reply: data.candidates[0].content.parts[0].text });
       }
-      lastError = `${model.name}: ${data.error?.message || response.status}`;
+      lastError = `${model}: ${data.error?.message || response.status}`;
     }
 
     throw new Error(lastError);
